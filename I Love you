@@ -1,0 +1,502 @@
+-- Fly GUI by Nghĩa - Phiên bản sửa lỗi
+local Player = game:GetService("Players").LocalPlayer
+
+-- Đảm bảo Character đã sẵn sàng
+local Character
+local Humanoid
+local HumanoidRootPart
+
+repeat
+    Character = Player.Character
+    if Character then
+        Humanoid = Character:FindFirstChild("Humanoid")
+        HumanoidRootPart = Character:FindFirstChild("HumanoidRootPart")
+    end
+    wait(0.1)
+until Character and Humanoid and HumanoidRootPart
+
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local flying = false
+local flySpeed = 50
+local bodyVelocity
+local bg
+
+-- Hiệu ứng cầu vồng
+local rainbowEnabled = true
+local hue = 0
+local rainbowSpeed = 0.5
+
+-- Tạo GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "FlyGUIByNghia"
+screenGui.ResetOnSpawn = false
+
+-- Cửa sổ chính
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 320, 0, 240)
+mainFrame.Position = UDim2.new(0.5, -160, 0.5, -100)
+mainFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+mainFrame.BorderSizePixel = 0
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 20)
+UICorner.Parent = mainFrame
+
+local UIStroke = Instance.new("UIStroke")
+UIStroke.Color = Color3.fromRGB(100, 100, 255)
+UIStroke.Thickness = 4
+UIStroke.Parent = mainFrame
+
+-- Tiêu đề
+local title = Instance.new("TextLabel")
+title.Name = "Title"
+title.Size = UDim2.new(1, 0, 0, 50)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+title.BorderSizePixel = 0
+title.Text = "FLY GUI - Nghĩa 🌈"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextSize = 22
+title.Font = Enum.Font.GothamBold
+title.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 20)
+titleCorner.Parent = title
+
+local dragButton = Instance.new("TextButton")
+dragButton.Name = "DragButton"
+dragButton.Size = UDim2.new(1, 0, 0, 50)
+dragButton.Position = UDim2.new(0, 0, 0, 0)
+dragButton.BackgroundTransparency = 1
+dragButton.Text = ""
+dragButton.Parent = title
+
+-- Tốc độ bay
+local speedFrame = Instance.new("Frame")
+speedFrame.Name = "SpeedFrame"
+speedFrame.Size = UDim2.new(0.9, 0, 0, 70)
+speedFrame.Position = UDim2.new(0.05, 0, 0.25, 0)
+speedFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+speedFrame.BorderSizePixel = 0
+speedFrame.Parent = mainFrame
+
+local speedCorner = Instance.new("UICorner")
+speedCorner.CornerRadius = UDim.new(0, 12)
+speedCorner.Parent = speedFrame
+
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Name = "SpeedLabel"
+speedLabel.Size = UDim2.new(0.4, 0, 1, 0)
+speedLabel.Position = UDim2.new(0, 15, 0, 0)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Text = "Tốc độ bay:"
+speedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedLabel.TextSize = 18
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.Font = Enum.Font.Gotham
+speedLabel.Parent = speedFrame
+
+local speedBox = Instance.new("TextBox")
+speedBox.Name = "SpeedBox"
+speedBox.Size = UDim2.new(0.4, 0, 0.6, 0)
+speedBox.Position = UDim2.new(0.5, 0, 0.2, 0)
+speedBox.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+speedBox.BorderSizePixel = 0
+speedBox.Text = tostring(flySpeed)
+speedBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedBox.TextSize = 18
+speedBox.Font = Enum.Font.Gotham
+speedBox.Parent = speedFrame
+
+local speedBoxCorner = Instance.new("UICorner")
+speedBoxCorner.CornerRadius = UDim.new(0, 8)
+speedBoxCorner.Parent = speedBox
+
+-- Nút bật/tắt bay
+local flyButton = Instance.new("TextButton")
+flyButton.Name = "FlyButton"
+flyButton.Size = UDim2.new(0.65, 0, 0, 50)
+flyButton.Position = UDim2.new(0.175, 0, 0.6, 0)
+flyButton.BackgroundColor3 = Color3.fromRGB(50, 150, 255)
+flyButton.BorderSizePixel = 0
+flyButton.Text = "BẬT BAY 🌈"
+flyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+flyButton.TextSize = 20
+flyButton.Font = Enum.Font.GothamBold
+flyButton.Parent = mainFrame
+
+local flyButtonCorner = Instance.new("UICorner")
+flyButtonCorner.CornerRadius = UDim.new(0, 12)
+flyButtonCorner.Parent = flyButton
+
+-- Nút cầu vồng
+local rainbowButton = Instance.new("TextButton")
+rainbowButton.Name = "RainbowButton"
+rainbowButton.Size = UDim2.new(0.25, 0, 0, 35)
+rainbowButton.Position = UDim2.new(0.05, 0, 0.85, 0)
+rainbowButton.BackgroundColor3 = Color3.fromRGB(255, 100, 200)
+rainbowButton.BorderSizePixel = 0
+rainbowButton.Text = "🌈 ON"
+rainbowButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+rainbowButton.TextSize = 16
+rainbowButton.Font = Enum.Font.GothamBold
+rainbowButton.Parent = mainFrame
+
+local rainbowButtonCorner = Instance.new("UICorner")
+rainbowButtonCorner.CornerRadius = UDim.new(0, 8)
+rainbowButtonCorner.Parent = rainbowButton
+
+-- Nút ẩn/hiện
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ToggleButton"
+toggleButton.Size = UDim2.new(0, 45, 0, 45)
+toggleButton.Position = UDim2.new(1, -50, 0, 5)
+toggleButton.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+toggleButton.BorderSizePixel = 0
+toggleButton.Text = "−"
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.TextSize = 28
+toggleButton.Font = Enum.Font.GothamBold
+toggleButton.Parent = mainFrame
+
+local toggleButtonCorner = Instance.new("UICorner")
+toggleButtonCorner.CornerRadius = UDim.new(0, 12)
+toggleButtonCorner.Parent = toggleButton
+
+mainFrame.Parent = screenGui
+screenGui.Parent = Player:WaitForChild("PlayerGui")
+
+-- Hàm chuyển màu HSL sang RGB
+local function HSLtoRGB(h, s, l)
+	h = h % 360
+	local c = (1 - math.abs(2 * l - 1)) * s
+	local x = c * (1 - math.abs((h / 60) % 2 - 1))
+	local m = l - c/2
+	local r1, g1, b1 = 0, 0, 0
+	
+	if h < 60 then
+		r1, g1, b1 = c, x, 0
+	elseif h < 120 then
+		r1, g1, b1 = x, c, 0
+	elseif h < 180 then
+		r1, g1, b1 = 0, c, x
+	elseif h < 240 then
+		r1, g1, b1 = 0, x, c
+	elseif h < 300 then
+		r1, g1, b1 = x, 0, c
+	else
+		r1, g1, b1 = c, 0, x
+	end
+	
+	return Color3.new(r1 + m, g1 + m, b1 + m)
+end
+
+-- Cập nhật màu cầu vồng
+local function updateRainbowColors()
+	if not rainbowEnabled then return end
+	
+	hue = (hue + rainbowSpeed) % 360
+	local rainbowColor = HSLtoRGB(hue, 0.8, 0.6)
+	local rainbowColorDark = HSLtoRGB((hue + 180) % 360, 0.8, 0.4)
+	
+	UIStroke.Color = rainbowColor
+	
+	if flying then
+		flyButton.BackgroundColor3 = HSLtoRGB((hue + 180) % 360, 0.8, 0.5)
+	else
+		flyButton.BackgroundColor3 = rainbowColor
+	end
+	
+	rainbowButton.BackgroundColor3 = HSLtoRGB((hue + 120) % 360, 0.8, 0.6)
+	title.BackgroundColor3 = rainbowColorDark
+	speedFrame.BackgroundColor3 = rainbowColorDark
+	toggleButton.BackgroundColor3 = HSLtoRGB((hue + 240) % 360, 0.7, 0.5)
+end
+
+-- Kết nối cập nhật màu
+local rainbowConnection
+rainbowConnection = RunService.RenderStepped:Connect(function()
+	updateRainbowColors()
+end)
+
+-- Hàm bật fly
+local function startFlying()
+	flying = true
+	flyButton.Text = "TẮT BAY 🌈"
+	
+	-- Đảm bảo Character vẫn tồn tại
+	if not Character or not Character.Parent then
+		Character = Player.Character
+		Humanoid = Character:FindFirstChild("Humanoid")
+		HumanoidRootPart = Character:FindFirstChild("HumanoidRootPart")
+	end
+	
+	if not Humanoid or not HumanoidRootPart then return end
+	
+	-- Đặt PlatformStand
+	Humanoid.PlatformStand = true
+	
+	-- Tạo BodyVelocity
+	bodyVelocity = Instance.new("BodyVelocity")
+	bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+	bodyVelocity.MaxForce = Vector3.new(10000, 10000, 10000) -- Tăng lực để bay tốt hơn
+	bodyVelocity.P = 1250
+	bodyVelocity.Parent = HumanoidRootPart
+	
+	-- Tạo BodyGyro
+	bg = Instance.new("BodyGyro")
+	bg.MaxTorque = Vector3.new(10000, 10000, 10000)
+	bg.P = 1250
+	bg.CFrame = HumanoidRootPart.CFrame
+	bg.Parent = HumanoidRootPart
+	
+	print("✅ Đã bật chế độ bay!")
+end
+
+-- Hàm tắt fly
+local function stopFlying()
+	flying = false
+	flyButton.Text = "BẬT BAY 🌈"
+	
+	if Humanoid then
+		Humanoid.PlatformStand = false
+	end
+	
+	if bodyVelocity then
+		bodyVelocity:Destroy()
+		bodyVelocity = nil
+	end
+	
+	if bg then
+		bg:Destroy()
+		bg = nil
+	end
+	
+	print("✅ Đã tắt chế độ bay!")
+end
+
+-- Bật/tắt bay
+local function toggleFly()
+	if not flying then
+		startFlying()
+	else
+		stopFlying()
+	end
+end
+
+-- Xử lý điều khiển bay
+local flyConnection
+local function connectFlyControls()
+	if flyConnection then
+		flyConnection:Disconnect()
+	end
+	
+	flyConnection = RunService.RenderStepped:Connect(function()
+		if not flying or not HumanoidRootPart then
+			if flyConnection then
+				flyConnection:Disconnect()
+			end
+			return
+		end
+		
+		-- Cập nhật tốc độ
+		local newSpeed = tonumber(speedBox.Text)
+		if newSpeed and newSpeed > 0 then
+			flySpeed = newSpeed
+		else
+			speedBox.Text = tostring(flySpeed)
+		end
+		
+		-- Tính hướng bay
+		local direction = Vector3.new(0, 0, 0)
+		
+		-- W - Tiến
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+			direction = direction + (HumanoidRootPart.CFrame.LookVector * flySpeed)
+		end
+		
+		-- S - Lùi
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+			direction = direction - (HumanoidRootPart.CFrame.LookVector * flySpeed)
+		end
+		
+		-- D - Phải
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+			direction = direction + (HumanoidRootPart.CFrame.RightVector * flySpeed)
+		end
+		
+		-- A - Trái
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+			direction = direction - (HumanoidRootPart.CFrame.RightVector * flySpeed)
+		end
+		
+		-- Space - Lên
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+			direction = direction + (Vector3.new(0, 1, 0) * flySpeed)
+		end
+		
+		-- Shift - Xuống
+		if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift) then
+			direction = direction - (Vector3.new(0, 1, 0) * flySpeed)
+		end
+		
+		-- Cập nhật vận tốc
+		if bodyVelocity then
+			bodyVelocity.Velocity = direction
+		end
+		
+		-- Cập nhật hướng
+		if bg and HumanoidRootPart then
+			bg.CFrame = HumanoidRootPart.CFrame
+		end
+	end)
+end
+
+-- Bật/tắt cầu vồng
+local function toggleRainbow()
+	rainbowEnabled = not rainbowEnabled
+	
+	if rainbowEnabled then
+		rainbowButton.Text = "🌈 ON"
+	else
+		rainbowButton.Text = "🌈 OFF"
+		UIStroke.Color = Color3.fromRGB(80, 80, 100)
+		flyButton.BackgroundColor3 = flying and Color3.fromRGB(220, 80, 80) or Color3.fromRGB(50, 150, 255)
+		rainbowButton.BackgroundColor3 = Color3.fromRGB(255, 100, 200)
+		title.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+		speedFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+		toggleButton.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+	end
+end
+
+-- Ẩn/hiện GUI
+local function toggleGUI()
+	if mainFrame.Visible then
+		mainFrame.Visible = false
+		toggleButton.Text = "+"
+	else
+		mainFrame.Visible = true
+		toggleButton.Text = "−"
+	end
+end
+
+-- Kết nối sự kiện
+flyButton.MouseButton1Click:Connect(function()
+	toggleFly()
+	if flying then
+		connectFlyControls()
+	end
+end)
+
+rainbowButton.MouseButton1Click:Connect(toggleRainbow)
+toggleButton.MouseButton1Click:Connect(toggleGUI)
+
+speedBox.FocusLost:Connect(function(enterPressed)
+	local newSpeed = tonumber(speedBox.Text)
+	if newSpeed and newSpeed > 0 then
+		flySpeed = newSpeed
+	else
+		speedBox.Text = tostring(flySpeed)
+	end
+end)
+
+-- Kéo GUI
+local dragging = false
+local dragInput, dragStart, startPos
+
+local function updateInput(input)
+	if dragging then
+		local delta = input.Position - dragStart
+		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end
+
+dragButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+		
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+dragButton.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		updateInput(input)
+	end
+end)
+
+-- Xử lý khi Character chết/respawn
+Player.CharacterAdded:Connect(function(newCharacter)
+	Character = newCharacter
+	repeat
+		Humanoid = Character:WaitForChild("Humanoid")
+		HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+		wait(0.1)
+	until Humanoid and HumanoidRootPart
+	
+	-- Nếu đang bay, áp dụng lại fly
+	if flying then
+		wait(0.5) -- Chờ Character ổn định
+		startFlying()
+		connectFlyControls()
+	end
+end)
+
+-- Hiệu ứng hover
+local function setupButtonHover(button)
+	button.MouseEnter:Connect(function()
+		if not rainbowEnabled then
+			button.BackgroundColor3 = button.BackgroundColor3:Lerp(Color3.fromRGB(255, 255, 255), 0.2)
+		end
+	end)
+	
+	button.MouseLeave:Connect(function()
+		if not rainbowEnabled then
+			if button == flyButton then
+				button.BackgroundColor3 = flying and Color3.fromRGB(220, 80, 80) or Color3.fromRGB(50, 150, 255)
+			elseif button == rainbowButton then
+				button.BackgroundColor3 = Color3.fromRGB(255, 100, 200)
+			elseif button == toggleButton then
+				button.BackgroundColor3 = Color3.fromRGB(60, 60, 80)
+			end
+		end
+	end)
+end
+
+setupButtonHover(flyButton)
+setupButtonHover(rainbowButton)
+setupButtonHover(toggleButton)
+
+-- Hướng dẫn sử dụng
+print("======================================")
+print("🚀 FLY GUI BY NGHĨA - ĐÃ SẴN SÀNG!")
+print("======================================")
+print("1. Nhấn 'BẬT BAY 🌈' để bắt đầu bay")
+print("2. Điều khiển:")
+print("   • W/S - Tiến/Lùi")
+print("   • A/D - Trái/Phải")
+print("   • Space - Bay lên")
+print("   • Shift - Bay xuống")
+print("3. Nhập tốc độ vào ô số (mặc định: 50)")
+print("4. Nhấn '🌈 ON/OFF' để bật/tắt cầu vồng")
+print("5. Nhấn '−' để ẩn GUI, '+' để hiện lại")
+print("6. Kéo thanh tiêu đề để di chuyển GUI")
+print("======================================")
